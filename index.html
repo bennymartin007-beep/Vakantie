@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vakantie-matcher — welke van de 10 voorstellen past bij jullie?</title>
+<style>
+  :root{
+    --bg:#faf9f6; --card:#ffffff; --text:#22201c; --text-sec:#66625a; --text-muted:#8f8b82;
+    --border:#e4e1d8; --accent:#0f6e56; --accent-bg:#e1f5ee; --accent-text:#085041;
+    --gold:#854f0b; --gold-bg:#faeeda;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c1b18; --card:#26241f; --text:#f1efe8; --text-sec:#c8c5ba; --text-muted:#9b988e;
+      --border:#3a3730; --accent:#5dcaa5; --accent-bg:#04342c; --accent-text:#9fe1cb;
+      --gold:#fac775; --gold-bg:#412402;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:24px 16px 60px; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+  }
+  .wrap{max-width:640px; margin:0 auto;}
+  h1{font-size:22px; font-weight:600; margin:0 0 4px;}
+  .intro{color:var(--text-sec); font-size:14px; margin:0 0 28px;}
+  .progress-track{height:6px; background:var(--border); border-radius:4px; overflow:hidden; margin-bottom:8px;}
+  .progress-fill{height:100%; background:var(--accent); border-radius:4px; transition:width .25s ease;}
+  .progress-label{font-size:12px; color:var(--text-muted); margin-bottom:20px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px 20px; margin-bottom:16px;}
+  .qtext{font-size:17px; font-weight:600; margin:0 0 20px;}
+  .yn-row{display:flex; gap:12px;}
+  .yn-btn, .scale-btn{
+    flex:1; padding:14px 8px; border-radius:10px; border:1.5px solid var(--border);
+    background:var(--card); color:var(--text); font-size:15px; font-weight:600; cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .yn-btn:hover, .scale-btn:hover{border-color:var(--accent);}
+  .yn-btn.selected, .scale-btn.selected{border-color:var(--accent); background:var(--accent-bg); color:var(--accent-text);}
+  .scale-row{display:flex; gap:8px;}
+  .scale-btn{padding:14px 0;}
+  .scale-labels{display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:8px;}
+  .nav-row{display:flex; justify-content:space-between; align-items:center; margin-top:4px;}
+  .nav-btn{background:none; border:none; color:var(--text-sec); font-size:14px; cursor:pointer; padding:8px 4px;}
+  .nav-btn:disabled{opacity:.35; cursor:default;}
+  .nav-btn.next{color:var(--accent); font-weight:600;}
+  .results h2{font-size:19px; font-weight:600; margin:0 0 4px;}
+  .results .sub{color:var(--text-sec); font-size:14px; margin:0 0 20px;}
+  .result-card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:16px 18px; margin-bottom:12px; cursor:pointer;
+  }
+  .result-card.top{border-color:var(--accent); border-width:2px;}
+  .result-top-row{display:flex; gap:14px; align-items:flex-start;}
+  .rank{
+    width:32px; height:32px; border-radius:50%; background:var(--border); color:var(--text-sec);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0;
+  }
+  .result-card.top .rank{background:var(--accent); color:#fff;}
+  .result-body{flex:1; min-width:0;}
+  .result-name{font-size:16px; font-weight:600; margin:0 0 2px;}
+  .result-blurb{font-size:13px; color:var(--text-sec); margin:0 0 8px;}
+  .bar-track{height:6px; background:var(--border); border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--accent); border-radius:4px;}
+  .pct{font-size:13px; font-weight:700; color:var(--accent-text); margin-left:8px; white-space:nowrap;}
+  .badge{
+    display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px;
+    background:var(--gold-bg); color:var(--gold); margin-bottom:6px;
+  }
+  .expand-hint{font-size:12px; color:var(--accent-text); margin-top:10px; font-weight:600; display:flex; align-items:center; gap:4px;}
+  .chevron{transition:transform .15s ease; display:inline-block;}
+  .chevron.open{transform:rotate(180deg);}
+  .detail{margin-top:16px; padding-top:16px; border-top:1px solid var(--border); cursor:default;}
+  .detail h4{font-size:13px; font-weight:700; margin:14px 0 6px; color:var(--text);}
+  .detail h4:first-child{margin-top:0;}
+  .detail ul{margin:0; padding-left:18px;}
+  .detail li{font-size:13px; color:var(--text-sec); margin-bottom:6px;}
+  .budget-table{width:100%; border-collapse:collapse; font-size:13px; margin-top:2px;}
+  .budget-table td{padding:5px 0; border-bottom:1px solid var(--border); color:var(--text-sec);}
+  .budget-table tr:last-child td{font-weight:700; color:var(--text); border-bottom:none;}
+  .budget-table td:last-child{text-align:right; white-space:nowrap; padding-left:8px;}
+  .restart{
+    width:100%; margin-top:8px; padding:14px; border-radius:10px; border:1.5px solid var(--border);
+    background:var(--card); color:var(--text); font-size:15px; font-weight:600; cursor:pointer;
+  }
+  .restart:hover{border-color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const DESTINATIONS = [
+  {id:'dlp', name:'1. Disneyland Paris', blurb:'Kortste reis, geen vlucht nodig — wel het drukst en warmst qua sfeer.',
+    attrs:{reistijd_kort:5, auto_voorkeur:5, budget_vriendelijk:3.5, lange_rit_ok:1, rust_laag_drukte:1, authenticiteit:1, zee_warmte:1, atlantisch_ok:1, zandstrand_kwaliteit:1, actief_niveau:1, kanoen_rivier:1, bergen:1, pretpark_waterpark:5, kids_voorzieningen:5, cultuur:1.5, boottocht_grotten:1, natuur_verblijf:5, camping_voorkeur:3, zwembad_ter_plekke:5, zelf_koken:2, avontuurlijk_onbekend:1, snorkel_baaien:1}},
+  {id:'menorca', name:'2. Menorca', blurb:'Rustigste Baleareneiland, ondiepe baaien, korte directe vlucht.',
+    attrs:{reistijd_kort:4, auto_voorkeur:1, budget_vriendelijk:3, lange_rit_ok:1, rust_laag_drukte:3, authenticiteit:3, zee_warmte:5, atlantisch_ok:1, zandstrand_kwaliteit:5, actief_niveau:3.5, kanoen_rivier:1, bergen:2, pretpark_waterpark:3, kids_voorzieningen:4.5, cultuur:2.5, boottocht_grotten:3.5, natuur_verblijf:3, camping_voorkeur:3.5, zwembad_ter_plekke:4.5, zelf_koken:3.5, avontuurlijk_onbekend:2.5, snorkel_baaien:4.5}},
+  {id:'istrie', name:'3. Istrië', blurb:'Vliegen of rijden, groene familiecampings, veel kindervoorzieningen.',
+    attrs:{reistijd_kort:4, auto_voorkeur:2.5, budget_vriendelijk:3.5, lange_rit_ok:4, rust_laag_drukte:3, authenticiteit:3, zee_warmte:4.5, atlantisch_ok:1, zandstrand_kwaliteit:3.5, actief_niveau:3.5, kanoen_rivier:1.5, bergen:3, pretpark_waterpark:3.5, kids_voorzieningen:5, cultuur:2.5, boottocht_grotten:4, natuur_verblijf:3.5, camping_voorkeur:4, zwembad_ter_plekke:5, zelf_koken:4, avontuurlijk_onbekend:3.5, snorkel_baaien:3.5}},
+  {id:'peloponnesos', name:'4. Peloponnesos', blurb:'Minst toeristisch en authentiek, wel de langste reis.',
+    attrs:{reistijd_kort:2, auto_voorkeur:1, budget_vriendelijk:2, lange_rit_ok:2, rust_laag_drukte:5, authenticiteit:5, zee_warmte:5, atlantisch_ok:1, zandstrand_kwaliteit:5, actief_niveau:4, kanoen_rivier:1, bergen:4, pretpark_waterpark:1, kids_voorzieningen:3, cultuur:5, boottocht_grotten:5, natuur_verblijf:3.5, camping_voorkeur:3, zwembad_ter_plekke:4, zelf_koken:3, avontuurlijk_onbekend:5, snorkel_baaien:3.5}},
+  {id:'costabrava', name:'5. Costa Brava (Empordà)', blurb:'Kleinschalige noordkust, dorpjes en rustige baaien.',
+    attrs:{reistijd_kort:3.5, auto_voorkeur:3, budget_vriendelijk:3.5, lange_rit_ok:5, rust_laag_drukte:3, authenticiteit:3.5, zee_warmte:4.5, atlantisch_ok:1, zandstrand_kwaliteit:4.5, actief_niveau:3, kanoen_rivier:1, bergen:2.5, pretpark_waterpark:1.5, kids_voorzieningen:4.5, cultuur:3.5, boottocht_grotten:1.5, natuur_verblijf:3.5, camping_voorkeur:4, zwembad_ter_plekke:4.5, zelf_koken:4, avontuurlijk_onbekend:1.5, snorkel_baaien:3}},
+  {id:'ardeche', name:'6. Ardèche', blurb:'Kortste autorit, kanoën en kloven, goedkoopste optie.',
+    attrs:{reistijd_kort:4.5, auto_voorkeur:5, budget_vriendelijk:5, lange_rit_ok:2, rust_laag_drukte:3, authenticiteit:3, zee_warmte:3, atlantisch_ok:1, zandstrand_kwaliteit:3, actief_niveau:5, kanoen_rivier:5, bergen:4.5, pretpark_waterpark:1.5, kids_voorzieningen:4, cultuur:2.5, boottocht_grotten:1, natuur_verblijf:5, camping_voorkeur:5, zwembad_ter_plekke:4, zelf_koken:4.5, avontuurlijk_onbekend:1, snorkel_baaien:1}},
+  {id:'sardinie', name:'7. Sardinië (oostkust)', blurb:'Ruige oostkust, verborgen baaien, bergen tot aan zee.',
+    attrs:{reistijd_kort:3.5, auto_voorkeur:1, budget_vriendelijk:3, lange_rit_ok:1, rust_laag_drukte:3.5, authenticiteit:4, zee_warmte:5, atlantisch_ok:1, zandstrand_kwaliteit:4.5, actief_niveau:4, kanoen_rivier:1, bergen:4, pretpark_waterpark:1, kids_voorzieningen:4, cultuur:2, boottocht_grotten:5, natuur_verblijf:4, camping_voorkeur:4, zwembad_ter_plekke:4, zelf_koken:3.5, avontuurlijk_onbekend:3.5, snorkel_baaien:5}},
+  {id:'alentejo', name:'8. Alentejokust / Comporta', blurb:'Wilde Atlantische kust, weinig massatoerisme, fris water.',
+    attrs:{reistijd_kort:3, auto_voorkeur:1, budget_vriendelijk:2.5, lange_rit_ok:1, rust_laag_drukte:5, authenticiteit:4.5, zee_warmte:2.5, atlantisch_ok:5, zandstrand_kwaliteit:4, actief_niveau:4, kanoen_rivier:1.5, bergen:2.5, pretpark_waterpark:1, kids_voorzieningen:2.5, cultuur:2, boottocht_grotten:1, natuur_verblijf:4.5, camping_voorkeur:3.5, zwembad_ter_plekke:2.5, zelf_koken:4, avontuurlijk_onbekend:4, snorkel_baaien:2}},
+  {id:'slovenie', name:'9. Slovenië (kust + Soča)', blurb:'Bergen en smaragdgroene rivier, rustiger dan Kroatië.',
+    attrs:{reistijd_kort:4, auto_voorkeur:2.5, budget_vriendelijk:3.5, lange_rit_ok:3.5, rust_laag_drukte:4.5, authenticiteit:4.5, zee_warmte:3.5, atlantisch_ok:1, zandstrand_kwaliteit:3, actief_niveau:5, kanoen_rivier:4, bergen:5, pretpark_waterpark:1, kids_voorzieningen:3, cultuur:2, boottocht_grotten:1, natuur_verblijf:5, camping_voorkeur:4.5, zwembad_ter_plekke:3, zelf_koken:4.5, avontuurlijk_onbekend:4.5, snorkel_baaien:2}},
+  {id:'elba', name:'10. Elba', blurb:'Rustiger dan Toscane, flauwe stranden, korte veerboot.',
+    attrs:{reistijd_kort:3, auto_voorkeur:2, budget_vriendelijk:3, lange_rit_ok:5, rust_laag_drukte:3, authenticiteit:3, zee_warmte:4.5, atlantisch_ok:1, zandstrand_kwaliteit:4.5, actief_niveau:3.5, kanoen_rivier:1, bergen:3, pretpark_waterpark:1, kids_voorzieningen:3.5, cultuur:2, boottocht_grotten:2, natuur_verblijf:3.5, camping_voorkeur:4, zwembad_ter_plekke:3.5, zelf_koken:3.5, avontuurlijk_onbekend:3, snorkel_baaien:4}}
+];
+
+const DETAILS = {
+  dlp:{
+    reis:["Met de auto vanaf Kortrijk via Rijsel – Reims, ongeveer 300 km / 3 uur, rechtstreeks tot aan het park.","Geen vliegtuig, geen huurauto nodig — grootste flexibiliteit met een kleuter (eigen ritme, eigen spullen mee)."],
+    verblijf:["Disney's Davy Crockett Ranch — Disney's eigen boscabine-/campingresort, 7 km van de parken, zwembadcomplex, gratis shuttlebus. Vanaf ca. €183 p.p. incl. park-tickets (excl. maaltijden).","Camping Le Chêne Gris (Pommeuse) — groene vallei, zwembadcomplex, bus naar Disneyland in 20 min. Vanaf ca. €25/nacht.","Huttopia Versailles — bosrijke natuurcamping bij Versailles, te combineren met kasteel/tuinen."],
+    activiteiten:["2 dagen park is ruim voldoende voor een kleuter; dag 3-4 rust bij het zwembad van de camping.","Meerdaagse tickets zijn per dag goedkoper; het \"Bon Plan\" dagticket (€49) is soms beschikbaar.","Bij hitte: ga bij opening, buitenattracties 's ochtends, siësta/zwembad in de heetste uren."],
+    budget:[["Camping/verblijf (9 nachten)","€250 – €1.650"],["Disneyland tickets (indien niet inbegrepen)","€60 – €94 p.p./dag"],["Brandstof/tol Kortrijk-Parijs retour","€120 – €160"],["Totaal indicatie","€700 – €2.000"]],
+    praktisch:["Eind juli/begin augustus is hoogseizoen — drukste en warmste van alle opties.","Boek tickets en Davy Crockett Ranch tijdig."]
+  },
+  menorca:{
+    reis:["Directe Ryanair-vlucht Charleroi (CRL) – Mahón (MAH), ca. 2u15 vliegtijd.","Ter plekke huurauto aan te raden — eiland is klein (ca. 45 km lang)."],
+    verblijf:["Camping Yelloh Village Menorca — 3 min van strand Son Bou, zwembad, animatie. Vanaf ca. €30–€50/nacht.","Villa's met privézwembad (Belvilla) — 47% van de vakantiehuizen heeft een zwembad.","Vakantiehuizen via Booking.com — breed aanbod, gratis annuleren."],
+    activiteiten:["Camí de Cavalls: kindvriendelijke stukken zoals Punta Prima → Alcalfar.","Aqua Rock (Cala 'n Bosch) — waterpark met kinderbad en glijbanen.","Boottocht vanuit Ciutadella of Maó, ook met glazenbodemboot.","Dierenpark Lloc de Menorca.","Ondiepe, beschutte baaien (Cala Galdana, Son Bou) ideaal voor een kleuter."],
+    budget:[["Vlucht Charleroi-Menorca retour","€150 – €450"],["Verblijf 9 nachten","€270 – €1.400"],["Huurauto 9 dagen","€180 – €350"],["Totaal indicatie","€600 – €2.200"]],
+    praktisch:["Rustiger dan Mallorca/Ibiza, maar eind juli blijft hoogseizoen — snel boeken.","Kies een basis in het westen of noorden voor de rustigste sfeer."]
+  },
+  istrie:{
+    reis:["Optie A: directe Ryanair-vlucht Charleroi – Pula, ca. 1u45, plus huurauto.","Optie B: met de auto ca. 1.300 km / 12–16 uur via Duitsland-Oostenrijk-Slovenië, over 2 dagen."],
+    verblijf:["Camping Aminess Maravea (Novigrad) — nieuw zwembadcomplex met 3 baden, sportfaciliteiten.","Camping Grand Kažela (Medulin) — 2 zwembaden, waterpark, miniclub, dichtbij zandstrand Bijeca.","Novigrad is rustiger dan Poreč/Rovinj."],
+    activiteiten:["Aquapark Istralandia — entree ca. €30 (vanaf 1,40m), €23 (1-1,40m), gratis onder 1m.","Dinopark Funtana bij Poreč.","Boottocht Limski Kanaal vanaf ca. €25 p.p.","Učka Nationaal Park voor wandelen/fietsen.","Zandstrand Bijeca (Medulin) — flauwe helling, geschikt voor kleuter."],
+    budget:[["Vlucht Charleroi-Pula retour","€180 – €420"],["Huurauto 9 dagen","€180 – €320"],["Camping 9 nachten","€350 – €1.100"],["Totaal indicatie (vliegen)","€700 – €1.800"]],
+    praktisch:["Vliegen naar Pula is praktischer dan de lange rit met een jong kind.","Zuiden rond Medulin is minder overvol dan de Dalmatische kust."]
+  },
+  peloponnesos:{
+    reis:["Vlucht Brussel – Athene, vanaf ca. €210–€290 retour p.p.","Vanaf Athene huurauto, ca. 2,5–3 uur naar Messinia (Kardamili/Voidokilia).","Rechtstreeks naar Kalamata kan, maar vanaf ca. €600 retour en minder frequent."],
+    verblijf:["Kustcampings met zwembad in Messinia, ruim aanbod.","Luxe vakantiehuizen bij Kardamili als alternatief voor een camping."],
+    activiteiten:["Voidokilia beach — omega-vormige baai, ondiep en beschut.","Kardamili — wandelroutes in de Mani, kiezelstrand Ritsa.","Diros-grotten — boottocht van 1200m; €12 volwassene / €8 kind.","Mystras — Byzantijnse ruïnestad, klauterplezier met uitzicht.","Ancient Messene — goed bewaarde oudheid, minder druk."],
+    budget:[["Vlucht Brussel-Athene retour","€550 – €850"],["Huurauto 9 dagen","€200 – €350"],["Verblijf 9 nachten","€350 – €1.300"],["Totaal indicatie","€1.100 – €2.500"]],
+    praktisch:["Logistiek de meest omslachtige optie, maar wel de stilste en meest authentieke.","Verdeel de rit Athene–Messinia over een tussenstop met een kleuter."]
+  },
+  costabrava:{
+    reis:["Met de auto: ca. 1.250 km / 12 uur, lang voor 1 dag.","Sneller: directe Ryanair-vlucht Charleroi – Girona, ca. 1u50, plus huurauto."],
+    verblijf:["wecamp Cala Montgó (L'Escala) — kleine, rustige familiecamping, 850m van de baai.","Interpals Eco Resort (Pals) — 450m van het strand, zwembad met glijbanen.","Marvilla Parks Neptuno (Pals) — rustig onder mediterrane dennen."],
+    activiteiten:["Zwemmen in de baai van Cala Montgó.","Middeleeuwse dorpjes Pals en Peratallada verkennen.","Fietsen door de Empordà-vlakte langs het Aiguamolls natuurgebied.","Optioneel dagje Figueres (Dalí-museum)."],
+    budget:[["Vlucht Charleroi-Girona retour (indien gevlogen)","€120 – €350"],["Brandstof/tol (indien met eigen auto)","€200 – €260"],["Verblijf 9 nachten","€350 – €1.100"],["Totaal indicatie","€650 – €1.700"]],
+    praktisch:["Vermijd de zuidelijke Costa Brava (Lloret, Blanes) — erg druk in augustus.","Met de auto een lange dag rijden — overweeg een tussenstop of kies de vlucht."]
+  },
+  ardeche:{
+    reis:["Met de auto: ca. 850 km / 8,5 uur — in één dag haalbaar.","Geen vlucht, geen huurauto nodig."],
+    verblijf:["RCN La Bastide en Ardèche — eigen zandstrand aan de rivier, bij Pont d'Arc.","Camping Cœur d'Ardèche (Eyrieux-vallei) — rustige familiecamping, verwarmd zwembad."],
+    activiteiten:["Kanotocht op de Ardèche — relatief kalm water in de zomer.","Zwemmen in ondiepe zijriviertjes.","Grotte Chauvet 2 (replica prehistorische grotschilderingen).","Wandelen met uitzicht over de Gorges de l'Ardèche."],
+    budget:[["Brandstof/tol Kortrijk-Ardèche retour","€160 – €200"],["Verblijf 9 nachten","€350 – €1.000"],["Kanotocht/activiteiten (gezin van 3)","€80 – €150"],["Totaal indicatie","€600 – €1.350"]],
+    praktisch:["Goedkoopste en logistiek eenvoudigste van alle voorstellen.","Kies voor meer rust een camping aan een zijrivier zoals de Eyrieux."]
+  },
+  sardinie:{
+    reis:["Directe Ryanair-vlucht Charleroi – Cagliari of Olbia, plus huurauto.","Vanaf Olbia is de oostkust (Golfo di Orosei) ca. 1,5 uur rijden."],
+    verblijf:["Camping Iscrixedda (ten noorden van Arbatax) — bos, rustige ligging.","Camping Capo Ferrato — kleinschalig, direct aan zee.","Camping Ultima Spiaggia (Costa Rei) — 2 zwembaden, eigen strandtoegang."],
+    activiteiten:["Boottocht vanuit Cala Gonone naar Cala Luna en Cala Goloritzé.","Snorkelen in helder water.","Wandelen in het Supramonte-gebergte.","Traditionele binnenlanddorpjes bezoeken."],
+    budget:[["Vlucht Charleroi-Cagliari/Olbia retour","€180 – €500"],["Huurauto 9 dagen","€180 – €330"],["Verblijf 9 nachten","€350 – €1.050"],["Totaal indicatie","€700 – €1.900"]],
+    praktisch:["Vermijd de Costa Smeralda — erg druk en duur in augustus.","Bergachtiger dan Menorca — reken op kronkelwegen."]
+  },
+  alentejo:{
+    reis:["Directe vlucht Brussel/Charleroi – Lissabon, ca. 2u15.","Huurauto: ca. 1 uur naar Comporta, ca. 2,5 uur naar Costa Vicentina."],
+    verblijf:["Natuurcamping/glamping in het dennenbos bij Comporta.","Camping bij Zambujeira do Mar (Costa Vicentina) — kleinschaliger en stiller."],
+    activiteiten:["Brede, rustige stranden van Comporta — ondiep aflopend.","Wandelen op de Rota Vicentina kustpaden.","Fietsen langs rijstvelden en dennenbossen.","Surfles voor de ouders, om beurten."],
+    budget:[["Vlucht Brussel/Charleroi-Lissabon retour","€250 – €600"],["Huurauto 9 dagen","€180 – €320"],["Verblijf 9 nachten","€400 – €1.200"],["Totaal indicatie","€850 – €2.100"]],
+    praktisch:["Écht rustig, samen met Peloponnesos de stilste optie.","Atlantische oceaan is frisser dan de Middellandse Zee waar jullie referentiereizen aan lagen."]
+  },
+  slovenie:{
+    reis:["Directe Ryanair-vlucht Charleroi – Triëst, ca. 1u45, plus huurauto.","Met de auto: ca. 1.150 km / 11-12 uur."],
+    verblijf:["Kamp Koren (Kobarid) — direct aan de Soča-rivier, glamping en eco-huisjes.","Camping Adria (Golf van Triëst) — kindvriendelijke kustcamping."],
+    activiteiten:["Zwemmen in de smaragdgroene Soča-rivier.","Lichte wandelingen in het Triglav Nationaal Park.","Kustplaatsje Piran verkennen.","Rafting/kajakken voor de actieve ouders, met begeleiding."],
+    budget:[["Vlucht Charleroi-Triëst retour","€150 – €400"],["Huurauto 9 dagen","€180 – €320"],["Verblijf 9 nachten","€350 – €1.000"],["Totaal indicatie (vliegen)","€680 – €1.720"]],
+    praktisch:["Merkbaar rustiger dan de Kroatische kust, vergelijkbare natuur.","Combineer kust en Soča-vallei in één reis (1,5-2 uur ertussen)."]
+  },
+  elba:{
+    reis:["Directe Ryanair-vlucht Charleroi – Pisa, ca. 1u45, plus huurauto naar Piombino en veerboot (ca. 1 uur).","Met de auto: ca. 1.300 km / 13 uur tot Piombino, plus veerboot."],
+    verblijf:["Elbadoc Camping Village — rustig, geschikt voor jonge kinderen.","Camping Casa dei Prati — Golf van Lacona, water wordt geleidelijk dieper."],
+    activiteiten:["Strand Fetovaia — zacht zand, ondiep en helder water.","Kustwandeling van Biodola naar Procchio.","Verstopte kiezelstranden verkennen met de auto.","Bergdorpjes in het binnenland."],
+    budget:[["Vlucht Charleroi-Pisa retour","€150 – €420"],["Huurauto + veerboot Piombino-Elba retour","€250 – €400"],["Verblijf 9 nachten","€350 – €1.100"],["Totaal indicatie (vliegen)","€750 – €1.920"]],
+    praktisch:["Rustiger dan het Toscaanse vasteland, maar ook geliefd bij Italiaanse gezinnen.","Reserveer de veerboot ruim op voorhand in hoogseizoen."]
+  }
+};
+
+const QUESTIONS = [
+  {text:"Hoe belangrijk is een korte reistijd (het liefst onder de 3-4 uur)?", type:"scale", dim:"reistijd_kort"},
+  {text:"Gaan jullie liever met de auto dan met het vliegtuig?", type:"yn", dim:"auto_voorkeur"},
+  {text:"Hoe belangrijk is het dat de vakantie budgetvriendelijk blijft?", type:"scale", dim:"budget_vriendelijk"},
+  {text:"Vinden jullie een tussenstop of overnachting onderweg geen probleem?", type:"yn", dim:"lange_rit_ok"},
+  {text:"Hoe belangrijk is het dat het NIET druk is op de bestemming?", type:"scale", dim:"rust_laag_drukte"},
+  {text:"Vermijden jullie liever de bekendste, drukste badplaatsen?", type:"yn", dim:"rust_laag_drukte"},
+  {text:"Hoe belangrijk is een authentieke, lokale sfeer in plaats van een toeristenstrip?", type:"scale", dim:"authenticiteit"},
+  {text:"Hoe belangrijk is een echt warme, Middellandse Zee-achtige zee om in te zwemmen?", type:"scale", dim:"zee_warmte"},
+  {text:"Vinden jullie fris Atlantisch water ook prima?", type:"yn", dim:"atlantisch_ok"},
+  {text:"Hoe belangrijk is een zandstrand met een flauwe, ondiepe instap voor jullie dochter?", type:"scale", dim:"zandstrand_kwaliteit"},
+  {text:"Hoe belangrijk zijn actieve, sportieve mogelijkheden (wandelen, fietsen, kanoën)?", type:"scale", dim:"actief_niveau"},
+  {text:"Lijkt een kanotocht of riviertocht jullie leuk?", type:"yn", dim:"kanoen_rivier"},
+  {text:"Hoe belangrijk zijn bergen of een heuvelachtig landschap?", type:"scale", dim:"bergen"},
+  {text:"Is een dagje pretpark of waterpark een absolute meerwaarde?", type:"yn", dim:"pretpark_waterpark"},
+  {text:"Hoe belangrijk zijn georganiseerde kindervoorzieningen (miniclub, animatie)?", type:"scale", dim:"kids_voorzieningen"},
+  {text:"Hoe belangrijk zijn cultuur en geschiedenis (ruïnes, oude dorpjes, musea)?", type:"scale", dim:"cultuur"},
+  {text:"Lijkt een boottocht naar verborgen baaien of grotten jullie een aanrader?", type:"yn", dim:"boottocht_grotten"},
+  {text:"Hoe belangrijk is een verblijf midden in de natuur/het bos in plaats van bij een dorp of stad?", type:"scale", dim:"natuur_verblijf"},
+  {text:"Verkiezen jullie een camping boven een villa of hotel?", type:"yn", dim:"camping_voorkeur"},
+  {text:"Hoe belangrijk is een zwembad ter plekke, naast de zee?", type:"scale", dim:"zwembad_ter_plekke"},
+  {text:"Is een korte vliegtijd (max. 2 uur) een harde vereiste?", type:"yn", dim:"reistijd_kort"},
+  {text:"Hoe flexibel zijn jullie qua eigen ritme, bijvoorbeeld een lange autorit met een kleuter?", type:"scale", dim:"lange_rit_ok"},
+  {text:"Koken jullie liever zelf (camping-keuken) dan dat je naar restaurants gaat?", type:"yn", dim:"zelf_koken"},
+  {text:"Hoe belangrijk is het dat de bestemming weinig voor de hand liggend of avontuurlijk aanvoelt?", type:"scale", dim:"avontuurlijk_onbekend"},
+  {text:"Is een strand met glashelder water om te snorkelen een pluspunt?", type:"yn", dim:"snorkel_baaien"}
+];
+
+let step = 0;
+const answers = new Array(QUESTIONS.length).fill(null);
+const expanded = new Set();
+
+function computeResults(){
+  return DESTINATIONS.map(dest => {
+    let weighted = 0, totalAttr = 0;
+    QUESTIONS.forEach((q, i) => {
+      const attr = dest.attrs[q.dim] || 0;
+      const ans = answers[i];
+      const norm = ans === null ? 0 : (q.type === 'yn' ? ans : (ans - 1) / 4);
+      weighted += norm * attr;
+      totalAttr += attr;
+    });
+    const pct = totalAttr > 0 ? Math.round((weighted / totalAttr) * 100) : 0;
+    return {...dest, pct};
+  }).sort((a, b) => b.pct - a.pct);
+}
+
+function listHtml(items){
+  return '<ul>' + items.map(t => `<li>${t}</li>`).join('') + '</ul>';
+}
+
+function budgetHtml(rows){
+  return '<table class="budget-table">' + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>';
+}
+
+function detailHtml(id){
+  const d = DETAILS[id];
+  if (!d) return '';
+  return `
+    <div class="detail">
+      <h4>Reis</h4>${listHtml(d.reis)}
+      <h4>Verblijf</h4>${listHtml(d.verblijf)}
+      <h4>Activiteiten</h4>${listHtml(d.activiteiten)}
+      <h4>Budgetindicatie (9 nachten)</h4>${budgetHtml(d.budget)}
+      <h4>Praktisch</h4>${listHtml(d.praktisch)}
+    </div>`;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if (step < QUESTIONS.length){
+    const q = QUESTIONS[step];
+    const pctDone = Math.round((step / QUESTIONS.length) * 100);
+    let controlsHtml = '';
+    if (q.type === 'yn'){
+      controlsHtml = `
+        <div class="yn-row">
+          <button class="yn-btn ${answers[step]===1?'selected':''}" data-val="1">Ja</button>
+          <button class="yn-btn ${answers[step]===0?'selected':''}" data-val="0">Nee</button>
+        </div>`;
+    } else {
+      let btns = '';
+      for (let v=1; v<=5; v++){
+        btns += `<button class="scale-btn ${answers[step]===v?'selected':''}" data-val="${v}">${v}</button>`;
+      }
+      controlsHtml = `
+        <div class="scale-row">${btns}</div>
+        <div class="scale-labels"><span>niet belangrijk</span><span>heel belangrijk</span></div>`;
+    }
+    app.innerHTML = `
+      <h1>Vakantie-matcher</h1>
+      <p class="intro">Beantwoord 25 korte vragen en ontdek welk van de 10 vakantievoorstellen het best past.</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctDone}%"></div></div>
+      <div class="progress-label">Vraag ${step+1} van ${QUESTIONS.length}</div>
+      <div class="card">
+        <p class="qtext">${q.text}</p>
+        ${controlsHtml}
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" id="prevBtn" ${step===0?'disabled':''}>&larr; Vorige</button>
+        <button class="nav-btn next" id="nextBtn" ${answers[step]===null?'disabled':''}>${step===QUESTIONS.length-1?'Bekijk resultaat':'Volgende'} &rarr;</button>
+      </div>
+    `;
+    app.querySelectorAll('.yn-btn, .scale-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        answers[step] = parseInt(btn.dataset.val, 10);
+        render();
+      });
+    });
+    document.getElementById('prevBtn').addEventListener('click', () => { step--; render(); });
+    document.getElementById('nextBtn').addEventListener('click', () => { step++; render(); });
+  } else {
+    const results = computeResults();
+    const top3 = results.slice(0,3);
+    const rest = results.slice(3);
+    function cardHtml(r, rank, isTop){
+      const isOpen = expanded.has(r.id);
+      return `
+          <div class="result-card ${isTop?'top':''}" data-id="${r.id}">
+            <div class="result-top-row">
+              <div class="rank">${rank}</div>
+              <div class="result-body">
+                ${rank===1?'<span class="badge">Beste match</span>':''}
+                <p class="result-name">${r.name}</p>
+                <p class="result-blurb">${r.blurb}</p>
+                <div style="display:flex; align-items:center;">
+                  <div class="bar-track" style="flex:1;"><div class="bar-fill" style="width:${r.pct}%"></div></div>
+                  <span class="pct">${r.pct}%</span>
+                </div>
+                <div class="expand-hint">${isOpen?'Verberg volledige info':'Bekijk volledige info'} <span class="chevron ${isOpen?'open':''}">&#9662;</span></div>
+                ${isOpen ? detailHtml(r.id) : ''}
+              </div>
+            </div>
+          </div>`;
+    }
+    app.innerHTML = `
+      <div class="results">
+        <h2>Jullie beste matches</h2>
+        <p class="sub">Op basis van je 25 antwoorden, vergeleken met de profielen van alle 10 voorstellen. Klik op een tegel voor de volledige info.</p>
+        ${top3.map((r,i) => cardHtml(r, i+1, true)).join('')}
+        ${rest.map((r,i) => cardHtml(r, i+4, false)).join('')}
+        <button class="restart" id="restartBtn">Opnieuw beginnen</button>
+      </div>
+    `;
+    app.querySelectorAll('.result-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.dataset.id;
+        if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+        render();
+      });
+    });
+    document.getElementById('restartBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      step = 0;
+      answers.fill(null);
+      expanded.clear();
+      render();
+    });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
